@@ -269,7 +269,7 @@ private fun ThemesPanel(vm: Vm) {
     val cand = remember(vm.cands) { vm.cands.maxByOrNull { it.score } }
     val autoGrade = vm.beats?.let { Themes.auto(it).grade } ?: Grade()
     val header = if (vm.theme.name == "Авто") "Авто → ${vm.used}" else "${vm.theme.name}: ${vm.theme.desc}"
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         PanelBar(header, if (edit) "К темам" else "Настроить тему", { edit = !edit })
         if (!edit) {
             LazyRow(contentPadding = PaddingValues(horizontal = 12.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
