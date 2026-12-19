@@ -76,6 +76,9 @@ class GlitchEffect(private val clip: Clip, private val outW: Int, private val ou
         }
         private var inW = 1
         private var inH = 1
+        private val tintValues = FloatArray(3)
+        private val panValues = FloatArray(2)
+        private val flipValues = FloatArray(2)
 
         override fun configure(w: Int, h: Int): Size { inW = w; inH = h; return Size(outW, outH) }
 
@@ -102,11 +105,15 @@ class GlitchEffect(private val clip: Clip, private val outW: Int, private val ou
                 u("uVhs", if (fx.type == FxType.VHS) str.coerceAtMost(1f) else 0f)
                 u("uExp", g.exp); u("uCon", g.con); u("uSat", g.sat)
                 u("uHi", g.hi); u("uSh", g.sh); u("uTemp", g.temp); u("uVib", g.vib)
-                gl.setFloatsUniform("uTint", floatArrayOf(g.r, g.g, g.b))
+                tintValues[0] = g.r; tintValues[1] = g.g; tintValues[2] = g.b
+                gl.setFloatsUniform("uTint", tintValues)
                 u("uAo", outW.toFloat() / outH); u("uAi", ai)
                 u("uZoom", c.zoom.coerceAtLeast(1f)); u("uFit", if (c.fit) 1f else 0f); u("uRot", rot.toFloat())
-                gl.setFloatsUniform("uPan", floatArrayOf(c.panX, c.panY))
-                gl.setFloatsUniform("uFlip", floatArrayOf(if (c.flipH) 1f else 0f, if (c.flipV) 1f else 0f))
+                panValues[0] = c.panX; panValues[1] = c.panY
+                flipValues[0] = if (c.flipH) 1f else 0f
+                flipValues[1] = if (c.flipV) 1f else 0f
+                gl.setFloatsUniform("uPan", panValues)
+                gl.setFloatsUniform("uFlip", flipValues)
                 gl.bindAttributesAndUniforms()
                 GLES20.glDrawArrays(GLES20.GL_TRIANGLE_STRIP, 0, 4)
             } catch (e: GlUtil.GlException) { throw VideoFrameProcessingException(e) }
@@ -151,17 +158,23 @@ vec2 frame(vec2 q){
 
 void main(){
   vec2 q = (vT - 0.5) / (1.0 + 0.18 * uPu);                      // zoom punch
-  float row = floor((q.y + 0.5) * 24.0);
-  float blk = step(0.65, h(vec2(row, floor(uT * 18.0)))) * uGl;   // block displacement
-  q.x += (h(vec2(row, floor(uT * 30.0))) - 0.5) * 0.12 * blk;
-  q.x += uVhs * 0.004 * sin(q.y * 60.0 + uT * 8.0);               // VHS wobble
+  if (uGl > 0.001) {
+    float row = floor((q.y + 0.5) * 24.0);
+    float blk = step(0.65, h(vec2(row, floor(uT * 18.0)))) * uGl;
+    q.x += (h(vec2(row, floor(uT * 30.0))) - 0.5) * 0.12 * blk;
+  }
+  if (uVhs > 0.001) q.x += uVhs * 0.004 * sin(q.y * 60.0 + uT * 8.0);
   vec2 uv = frame(q);
-  float s = 0.025 * uGl + 0.004 * uVhs;                            // RGB split
-  vec3 c = vec3(texture2D(uTexSampler, uv + vec2(s, 0.0)).r,
-                texture2D(uTexSampler, uv).g,
-                texture2D(uTexSampler, uv - vec2(s, 0.0)).b);
-  c += uVhs * (h(vT * 400.0 + uT) - 0.5) * 0.18;                   // grain
-  c *= 1.0 - uVhs * 0.15 * step(0.5, fract(vT.y * 240.0));         // scanlines
+  float shift = 0.025 * uGl + 0.004 * uVhs;
+  vec3 c = texture2D(uTexSampler, uv).rgb;
+  if (shift > 0.0001) {
+    c.r = texture2D(uTexSampler, uv + vec2(shift, 0.0)).r;
+    c.b = texture2D(uTexSampler, uv - vec2(shift, 0.0)).b;
+  }
+  if (uVhs > 0.001) {
+    c += (h(vT * 400.0 + uT) - 0.5) * 0.18 * uVhs;
+    c *= 1.0 - uVhs * 0.15 * step(0.5, fract(vT.y * 240.0));
+  }
   c = mix(c, 1.0 - c, uInv);
   c += uFl;
   c = ((c - 0.5) * uCon + 0.5 + uExp) * uTint;
