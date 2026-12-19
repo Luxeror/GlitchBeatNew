@@ -88,7 +88,7 @@ class Preview(ctx: Context) {
     fun setFxScale(s: Float) { live.fxScale = s; refresh() }
 
     /** Preview-only quality control. Export resolution and bitrate are not affected. */
-    fun setPreviewQuality(maxDimension: Int) {
+    fun changePreviewQuality(maxDimension: Int) {
         val next = maxDimension.coerceIn(480, 960)
         if (next == previewQuality) return
         val wasPlaying = playing
