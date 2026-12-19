@@ -241,6 +241,7 @@ class Vm(app: Application) : AndroidViewModel(app) {
 
     fun setMix(orig: Float, music: Float) { origGain = orig; musicGain = music; preview.setMix(orig, music) }
     fun setFx(scale: Float) { fxScale = scale; preview.setFxScale(scale) }
+    fun setPreviewQuality(maxDimension: Int) { preview.setPreviewQuality(maxDimension) }
 
     // ───────────── правка клипов ─────────────
 

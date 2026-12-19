@@ -273,7 +273,7 @@ private fun ThemesPanel(vm: Vm) {
         PanelBar(header, if (edit) "К темам" else "Настроить тему", { edit = !edit })
         if (!edit) {
             LazyRow(contentPadding = PaddingValues(horizontal = 12.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                items(Themes.all) { t ->
+                items(Themes.all, key = { it.name }) { t ->
                     val selected = t === vm.theme
                     val accent = Color(t.accent)
                     Box(Modifier.size(92.dp, 138.dp).clip(RoundedCornerShape(10.dp))
@@ -286,6 +286,13 @@ private fun ThemesPanel(vm: Vm) {
                         Text(t.name, Modifier.align(Alignment.BottomStart).padding(8.dp), fontFamily = Head, fontSize = 15.sp, color = Bone, maxLines = 2, lineHeight = 16.sp)
                     }
                 }
+            }
+            Row(
+                Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 12.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                BChip("Пересобрать монтаж", false, icon = Icons.Default.Shuffle) { vm.rebuildTheme() }
+                BChip("Вернуть правки теме", false) { vm.unlockAllThemeOverrides() }
             }
         } else {
             Row(Modifier.padding(horizontal = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -307,8 +314,19 @@ private fun ThemesPanel(vm: Vm) {
                     }
                 }
                 else -> Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    PanelBar("Качество предпросмотра · экспорт не меняется")
+                    Row(
+                        Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 12.dp),
+                        horizontalArrangement = Arrangement.spacedBy(7.dp)
+                    ) {
+                        BChip("480p · плавно", vm.preview.previewQuality == 480) { vm.setPreviewQuality(480) }
+                        BChip("720p · баланс", vm.preview.previewQuality == 720) { vm.setPreviewQuality(720) }
+                        BChip("960p · чётко", vm.preview.previewQuality == 960) { vm.setPreviewQuality(960) }
+                    }
                     LabeledSlider(if (vm.fxScale < 0.05f) "Эффекты: выкл" else "Сила эффектов", vm.fxScale, 0f..1.4f) { vm.setFx(it) }
-                    Row(Modifier.padding(horizontal = 14.dp)) { BButton("Пересобрать ритм", icon = Icons.Default.Shuffle, ghost = true) { vm.reroll() } }
+                    Row(Modifier.padding(horizontal = 14.dp)) {
+                        BButton("Пересобрать ритм", icon = Icons.Default.Shuffle, ghost = true) { vm.reroll() }
+                    }
                 }
             }
         }

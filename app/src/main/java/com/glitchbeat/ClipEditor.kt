@@ -171,7 +171,7 @@ private fun durationFactor(ratio: Float) = listOf(0.5f, 1f, 2f).minByOrNull { ab
 @Composable
 private fun FilterTool(vm: Vm, i: Int, c: Clip) {
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        PanelBar("Фильтр клипа", "Ко всем", { vm.applyFilter(c.grade) })
+        PanelBar("Фильтр клипа", "К теме", { vm.unlockThemeOverrides(i) }, "Ко всем", { vm.applyFilter(c.grade) })
         LazyRow(contentPadding = PaddingValues(horizontal = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             items(Grade.presets.toList()) { (n, g) ->
                 val sel = c.grade == g
@@ -259,7 +259,7 @@ private fun FlipTool(vm: Vm, i: Int, c: Clip) {
 @Composable
 private fun FxTool(vm: Vm, i: Int, c: Clip) {
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        PanelBar("Эффект на бите", "Ко всем", { vm.editAll { it.copy(fx = c.fx) } })
+        PanelBar("Эффект на бите", "К теме", { vm.unlockThemeOverrides(i) }, "Ко всем", { vm.editAll { it.copy(fx = c.fx) } })
         Row(Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 14.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             FxType.values().forEach { ft -> BChip(ft.title(), c.fx.type == ft) { vm.edit(i) { it.copy(fx = it.fx.copy(type = ft, strength = if (ft != FxType.NONE && it.fx.strength < 0.3f) 0.8f else it.fx.strength)) } } }
         }

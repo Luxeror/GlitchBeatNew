@@ -40,6 +40,8 @@ class Preview(ctx: Context) {
 
     var ratio: Ratio = Ratio.V916
         private set
+    var previewQuality by mutableIntStateOf(720)
+        private set
     var totalMs by mutableLongStateOf(0L)
         private set
     var posMs by mutableLongStateOf(0L)
@@ -55,7 +57,7 @@ class Preview(ctx: Context) {
     }
 
     private fun previewSize(r: Ratio): Pair<Int, Int> {
-        val scale = 960f / max(r.w, r.h)
+        val scale = previewQuality.toFloat() / max(r.w, r.h)
         val width = (r.w * scale).toInt().coerceAtLeast(2)
         val height = (r.h * scale).toInt().coerceAtLeast(2)
         return (width / 2 * 2) to (height / 2 * 2)
@@ -83,6 +85,22 @@ class Preview(ctx: Context) {
     }
 
     fun setFxScale(s: Float) { live.fxScale = s; refresh() }
+
+    /** Preview-only quality control. Export resolution and bitrate are not affected. */
+    fun setPreviewQuality(maxDimension: Int) {
+        val next = maxDimension.coerceIn(480, 960)
+        if (next == previewQuality) return
+        val wasPlaying = playing
+        val keep = posMs
+        pause()
+        previewQuality = next
+        video.setVideoEffects(effects())
+        if (clips.isNotEmpty()) {
+            load(clips, keepPos = true)
+            seek(keep)
+        }
+        if (wasPlaying) play()
+    }
 
     fun setRatio(r: Ratio) {
         if (r == ratio) return
