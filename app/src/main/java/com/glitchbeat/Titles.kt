@@ -1,7 +1,11 @@
 package com.glitchbeat
 
+import android.content.Context
 import android.graphics.Bitmap
+import android.graphics.BitmapFactory
 import android.graphics.Canvas
+import android.graphics.Paint
+import android.graphics.Rect
 import android.graphics.Paint
 import android.graphics.Typeface
 import android.text.Layout
@@ -25,14 +29,25 @@ object Fonts {
  * картинка в предпросмотре и в экспорте выглядит одинаково при любом разрешении.
  */
 object TitleRenderer {
-    fun render(ov: Overlay, w: Int, h: Int): Bitmap {
+    fun render(ctx: Context, ov: Overlay, w: Int, h: Int): Bitmap {
         val bmp = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
         val cv = Canvas(bmp)
+        if (ov.kind == OvKind.IMAGE) {
+            try {
+                val texture = ctx.assets.open("overlays/${ov.asset}").use { BitmapFactory.decodeStream(it) }
+                if (texture != null) {
+                    cv.drawBitmap(texture, null, Rect(0, 0, w, h), Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG))
+                    texture.recycle()
+                }
+            } catch (_: Exception) { }
+            return bmp
+        }
         val short = min(w, h).toFloat()
         val (size, cy, maxW) = when (ov.kind) {
             OvKind.TITLE -> Triple(short * 0.11f, h * 0.42f, w * 0.84f)
             OvKind.CAPTION -> Triple(short * 0.05f, h * 0.86f, w * 0.88f)
             OvKind.STICKER -> Triple(short * 0.32f, h * 0.5f, w * 0.9f)
+            OvKind.IMAGE -> Triple(short, h * 0.5f, w.toFloat())
         }
         val tp = TextPaint(Paint.ANTI_ALIAS_FLAG).apply { typeface = Fonts.typeface(ov.font); textSize = size }
         fun layout(p: TextPaint): StaticLayout =
