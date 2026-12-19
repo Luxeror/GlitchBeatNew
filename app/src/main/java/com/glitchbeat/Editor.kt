@@ -299,7 +299,7 @@ private fun ThemesPanel(vm: Vm) {
                     itemsIndexed(Fonts.names) { i, n ->
                         val sel = vm.titleFont == i
                         Column(Modifier.size(84.dp, 76.dp).clip(RoundedCornerShape(10.dp)).background(if (sel) BloodDeep else Panel2)
-                            .border(1.dp, if (sel) Blood else Line, RoundedCornerShape(10.dp)).clickable { vm.setTitleFont(i) },
+                            .border(1.dp, if (sel) Blood else Line, RoundedCornerShape(10.dp)).clickable { vm.changeTitleFont(i) },
                             horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
                             Text("Аа", fontSize = 26.sp, color = Bone, fontFamily = FontFamily(Fonts.typeface(i)))
                             Text(n, fontSize = 11.sp, color = Dim)
@@ -361,7 +361,7 @@ private fun FormatPanel(vm: Vm) {
             Ratio.values().forEach { r ->
                 val sel = vm.ratio == r
                 Column(Modifier.weight(1f).height(84.dp).clip(RoundedCornerShape(10.dp)).background(if (sel) BloodDeep else Panel2)
-                    .border(1.dp, if (sel) Blood else Line, RoundedCornerShape(10.dp)).clickable { vm.setRatio(r) },
+                    .border(1.dp, if (sel) Blood else Line, RoundedCornerShape(10.dp)).clickable { vm.changeRatio(r) },
                     horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
                     RatioGlyph(r, sel)
                     Spacer(Modifier.height(6.dp))
