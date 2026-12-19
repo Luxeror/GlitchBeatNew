@@ -71,7 +71,7 @@ private val allPerms: Array<String> =
 fun App(vm: Vm) {
     // тикер предпросмотра: подтягивает видео к музыке и обновляет таймлайн
     LaunchedEffect(Unit) {
-        while (true) { vm.preview.tick(); kotlinx.coroutines.delay(if (vm.preview.playing) 16 else 120) }
+        while (true) { vm.preview.tick(); kotlinx.coroutines.delay(if (vm.preview.playing) 33 else 160) }
     }
     BackHandler(enabled = vm.screen != Screen.HOME && !vm.busy) {
         when {

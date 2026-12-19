@@ -279,21 +279,28 @@ class Vm(app: Application) : AndroidViewModel(app) {
 
     /** Вернуть выбранному клипу управление эффектом и фильтром от текущей темы. */
     fun unlockThemeOverrides(i: Int) {
-        val c = clips.getOrNull(i) ?: return
-        val current = if (theme.name == "Авто") beats?.let { Themes.auto(it) } else theme
-        val th = current ?: return
-        val fx = EditPlanner.themeEffectForClip(c, beats, th, i, seed)
-        edit(i) { it.copy(fx = fx, grade = th.grade, fxManual = false, gradeManual = false) }
+        val clip = clips.getOrNull(i) ?: return
+        val b = beats ?: return
+        val th = if (theme.name == "Авто") Themes.auto(b) else theme
+        val restored = clip.copy(
+            fx = EditPlanner.themeEffectForClip(clip, b, th, startMs(i), seed),
+            grade = th.grade,
+            fxManual = false,
+            gradeManual = false
+        )
+        commit(clips.toMutableList().also { it[i] = restored }, false)
     }
 
     fun unlockAllThemeOverrides() {
-        val current = if (theme.name == "Авто") beats?.let { Themes.auto(it) } else theme
         val b = beats ?: return
-        val th = current ?: return
-        clips = clips.mapIndexed { i, c ->
-            c.copy(
-                fx = if (c.fxManual) EditPlanner.themeEffectForClip(c, b, th, i, seed) else c.fx,
-                grade = if (c.gradeManual) th.grade else c.grade,
+        val th = if (theme.name == "Авто") Themes.auto(b) else theme
+        var cursorMs = 0L
+        clips = clips.map { clip ->
+            val start = cursorMs
+            cursorMs += clip.lenMs
+            clip.copy(
+                fx = if (clip.fxManual) EditPlanner.themeEffectForClip(clip, b, th, start, seed) else clip.fx,
+                grade = if (clip.gradeManual) th.grade else clip.grade,
                 fxManual = false,
                 gradeManual = false
             )

@@ -54,8 +54,17 @@ class Preview(ctx: Context) {
             AudioAttributes.Builder().setUsage(C.USAGE_MEDIA).setContentType(C.AUDIO_CONTENT_TYPE_MUSIC).build(), true)
     }
 
-    private fun effects(): List<Effect> = listOf(
-        GlitchEffect(Clip(Uri.EMPTY, 0, 1000, Fx(FxType.NONE, 0f, 0.5f)), ratio.w, ratio.h, live))
+    private fun previewSize(r: Ratio): Pair<Int, Int> {
+        val scale = 960f / max(r.w, r.h)
+        val width = (r.w * scale).toInt().coerceAtLeast(2)
+        val height = (r.h * scale).toInt().coerceAtLeast(2)
+        return (width / 2 * 2) to (height / 2 * 2)
+    }
+
+    private fun effects(): List<Effect> {
+        val (w, h) = previewSize(ratio)
+        return listOf(GlitchEffect(Clip(Uri.EMPTY, 0, 1000, Fx(FxType.NONE, 0f, 0.5f)), w, h, live))
+    }
 
     // ───────────── загрузка ─────────────
 
@@ -153,24 +162,24 @@ class Preview(ctx: Context) {
     /** Индекс клипа, который звучит в момент ms. */
     fun indexAt(ms: Long): Int = if (clips.isEmpty()) -1 else locate(ms).first
 
-    /** Вызывать ~60 раз в секунду. */
+    /** UI ticker is throttled to 30 fps; decoding and GL rendering remain on Media3 threads. */
     fun tick() {
         if (clips.isEmpty() || !playing) return
         val g = music.currentPosition.coerceIn(0L, totalMs)
         if (loopB > 0 && g >= loopB - 30) { seek(loopA); return }
         if (g >= totalMs - 40 || video.playbackState == Player.STATE_ENDED) { seek(0); return }
-        posMs = g
+        if (g != posMs) posMs = g
         val vi = video.currentMediaItemIndex.coerceIn(0, clips.size - 1)
         if (vi != lastIdx) applyItem(vi)
-        val vOff = (video.currentPosition / clips[vi].speed).toLong().coerceAtLeast(0L)
+        val vOff = (video.currentPosition.coerceAtLeast(0L) / clips[vi].speed).toLong().coerceAtLeast(0L)
         syncLive(vi, vOff)
-        // видео отстало/убежало от музыки — подтягиваем (не чаще раза в 400 мс)
-        val vg = starts[vi] + vOff
+        val videoGlobalPosition = starts[vi] + vOff
         val now = System.currentTimeMillis()
-        if (video.playbackState == Player.STATE_READY && abs(vg - g) > 150 && now - lastCorrectionMs > 400) {
-            val (i, off) = locate(g)
-            if (i != lastIdx) applyItem(i)
-            video.seekTo(i, (off * clips[i].speed).toLong())
+        if (video.playbackState == Player.STATE_READY &&
+            abs(videoGlobalPosition - g) > 240 && now - lastCorrectionMs > 850) {
+            val (index, offset) = locate(g)
+            if (index != lastIdx) applyItem(index)
+            video.seekTo(index, (offset * clips[index].speed).toLong())
             lastCorrectionMs = now
         }
     }
@@ -180,8 +189,15 @@ class Preview(ctx: Context) {
     // ───────────── внутреннее ─────────────
 
     private fun locate(m: Long): Pair<Int, Long> {
-        val i = starts.indexOfLast { it <= m }.coerceAtLeast(0)
-        return i to (m - starts[i])
+        if (starts.isEmpty()) return 0 to 0L
+        var low = 0
+        var high = starts.lastIndex
+        while (low <= high) {
+            val mid = (low + high) ushr 1
+            if (starts[mid] <= m) low = mid + 1 else high = mid - 1
+        }
+        val index = high.coerceIn(0, starts.lastIndex)
+        return index to (m - starts[index])
     }
 
     private fun syncLive(i: Int, offMs: Long) {

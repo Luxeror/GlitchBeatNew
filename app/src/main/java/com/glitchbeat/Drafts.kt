@@ -34,6 +34,8 @@ object ProjectIO {
         .put("speed", c.speed.toDouble()).put("vol", c.vol.toDouble()).put("fh", c.flipH).put("fv", c.flipV).put("rot", c.rot)
         .put("fit", c.fit).put("zoom", c.zoom.toDouble()).put("px", c.panX.toDouble()).put("py", c.panY.toDouble())
         .put("base", c.baseMs)
+        .put("fxManual", c.fxManual)
+        .put("gradeManual", c.gradeManual)
         .also { j -> c.overlay?.let { o -> j.put("ov", JSONObject().put("k", o.kind.name).put("t", o.text).put("f", o.font).put("c", o.color)) } }
 
     private fun clip(o: JSONObject): Clip {
@@ -46,7 +48,9 @@ object ProjectIO {
             speed = o.f("speed", 1f), vol = o.f("vol", 1f), flipH = o.optBoolean("fh"), flipV = o.optBoolean("fv"), rot = o.optInt("rot"),
             fit = o.optBoolean("fit"), zoom = o.f("zoom", 1f), panX = o.f("px", 0f), panY = o.f("py", 0f),
             overlay = ov?.let { Overlay(OvKind.valueOf(it.getString("k")), it.getString("t"), it.optInt("f"), it.optLong("c", 0xFFF2E6E1)) },
-            baseMs = o.optLong("base", o.getLong("len")))
+            baseMs = o.optLong("base", o.getLong("len")),
+            fxManual = o.optBoolean("fxManual", false),
+            gradeManual = o.optBoolean("gradeManual", false))
     }
 
     fun toJson(p: Project, updated: Long): JSONObject {

@@ -97,6 +97,17 @@ object EditPlanner {
         return Fx(type, strength.coerceIn(0f, 1f), beatSec)
     }
 
+    /** Deterministic effect preset for a clip when the user gives control back to the theme. */
+    fun themeEffectForClip(clip: Clip, beats: Beats?, theme: Theme, clipStartMs: Long, seed: Long): Fx {
+        val beatSec = (60.0 / (beats?.bpm ?: 120.0)).toFloat().coerceAtLeast(0.05f)
+        val start = clipStartMs / 1000.0
+        val end = (clipStartMs + clip.lenMs) / 1000.0
+        val energy = beats?.energyAt((start + end) / 2.0) ?: 0.5f
+        val isDrop = beats?.let { it.drop >= start && it.drop < end } ?: false
+        val clipIndex = (clipStartMs / clip.lenMs.coerceAtLeast(1L)).toInt()
+        return effect(theme, energy, isDrop, beatSec, Random(seed + clipIndex * 7919L))
+    }
+
     /**
      * Сменить музыкальную тему, не трогая выбранные исходники, обрезку,
      * порядок клипов, скорость, кадрирование, звук и титры.
