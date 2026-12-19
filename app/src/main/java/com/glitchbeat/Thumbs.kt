@@ -78,8 +78,10 @@ object Thumbs {
                         Bitmap.createScaledBitmap(frame, width, PREVIEW_HEIGHT, true)
                     } else frame
 
-                    try { scaled.asImageBitmap() }
-                    finally {
+                    try {
+                        // ImageBitmap keeps the backing Bitmap alive, so hand it an owned copy.
+                        scaled.copy(Bitmap.Config.ARGB_8888, false).asImageBitmap()
+                    } finally {
                         if (scaled !== frame) scaled.recycle()
                         frame.recycle()
                     }
