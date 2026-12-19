@@ -9,8 +9,12 @@ import androidx.media3.common.util.GlUtil
 import androidx.media3.effect.BaseGlShaderProgram
 import androidx.media3.effect.GlEffect
 import androidx.media3.effect.GlShaderProgram
+import kotlin.math.PI
+import kotlin.math.cos
 import kotlin.math.exp
 import kotlin.math.max
+import kotlin.math.min
+import kotlin.math.sin
 
 /** Фильтр клипа: экспозиция / контраст / насыщенность / тон (+ тёплый-холодный, вибранс). */
 data class Grade(val exp: Float = 0f, val con: Float = 1f, val sat: Float = 1f,
@@ -93,6 +97,39 @@ class GlitchEffect(private val clip: Clip, private val outW: Int, private val ou
                 val str = fx.strength * sc
                 // hit on the cut + pulse on every beat inside the clip
                 val k = str * max(exp(-7f * t), 0.6f * exp(-6f * ((t / beat) % 1f)))
+                val duration = (c.lenMs / 1000f).coerceAtLeast(0.001f)
+                val progress = (t / duration).coerceIn(0f, 1f)
+                val eased = (0.5f - 0.5f * cos(PI.toFloat() * progress)).coerceIn(0f, 1f)
+                val strength = c.motionStrength.coerceIn(0f, 0.4f)
+                var animatedZoom = c.zoom.coerceAtLeast(1f)
+                var animatedPanX = c.panX
+                var animatedPanY = c.panY
+                when (c.motion) {
+                    MotionPreset.NONE -> Unit
+                    MotionPreset.PUSH_IN -> animatedZoom *= 1f + strength * eased
+                    MotionPreset.PULL_OUT -> animatedZoom *= 1f + strength * (1f - eased)
+                    MotionPreset.PAN_LEFT -> { animatedZoom *= 1f + strength * 0.7f; animatedPanX += (eased - 0.5f) * 2f * strength }
+                    MotionPreset.PAN_RIGHT -> { animatedZoom *= 1f + strength * 0.7f; animatedPanX -= (eased - 0.5f) * 2f * strength }
+                    MotionPreset.PAN_UP -> { animatedZoom *= 1f + strength * 0.7f; animatedPanY += (eased - 0.5f) * 2f * strength }
+                    MotionPreset.PAN_DOWN -> { animatedZoom *= 1f + strength * 0.7f; animatedPanY -= (eased - 0.5f) * 2f * strength }
+                    MotionPreset.FLOAT -> {
+                        animatedZoom *= 1f + strength * 0.45f
+                        animatedPanX += sin(progress * 2f * PI.toFloat()) * strength * 0.35f
+                        animatedPanY += cos(progress * 2f * PI.toFloat()) * strength * 0.25f
+                    }
+                    MotionPreset.BEAT_PULSE -> {
+                        val pulse = 0.5f + 0.5f * cos(2f * PI.toFloat() * t / beat)
+                        animatedZoom *= 1f + strength * pulse * 0.75f
+                    }
+                    MotionPreset.HANDHELD -> {
+                        animatedZoom *= 1f + strength * 0.45f
+                        animatedPanX += sin(t * 5.7f) * strength * 0.12f
+                        animatedPanY += sin(t * 7.9f + 1.3f) * strength * 0.12f
+                    }
+                }
+                val fadeIn = if (c.fadeInMs > 0L) (t * 1000f / c.fadeInMs).coerceIn(0f, 1f) else 1f
+                val fadeOut = if (c.fadeOutMs > 0L) ((duration - t) * 1000f / c.fadeOutMs).coerceIn(0f, 1f) else 1f
+                val fade = min(fadeIn, fadeOut).coerceIn(0f, 1f)
                 val rot = ((c.rot % 4) + 4) % 4
                 val ai = if (rot % 2 == 0) inW.toFloat() / inH else inH.toFloat() / inW
                 gl.use(); gl.setSamplerTexIdUniform("uTexSampler", tex, 0)
@@ -108,8 +145,9 @@ class GlitchEffect(private val clip: Clip, private val outW: Int, private val ou
                 tintValues[0] = g.r; tintValues[1] = g.g; tintValues[2] = g.b
                 gl.setFloatsUniform("uTint", tintValues)
                 u("uAo", outW.toFloat() / outH); u("uAi", ai)
-                u("uZoom", c.zoom.coerceAtLeast(1f)); u("uFit", if (c.fit) 1f else 0f); u("uRot", rot.toFloat())
-                panValues[0] = c.panX; panValues[1] = c.panY
+                u("uZoom", animatedZoom); u("uFit", if (c.fit) 1f else 0f); u("uRot", rot.toFloat())
+                u("uFade", fade)
+                panValues[0] = animatedPanX; panValues[1] = animatedPanY
                 flipValues[0] = if (c.flipH) 1f else 0f
                 flipValues[1] = if (c.flipV) 1f else 0f
                 gl.setFloatsUniform("uPan", panValues)
@@ -131,7 +169,7 @@ void main(){ gl_Position = aFramePosition; vT = aFramePosition.xy * 0.5 + 0.5; }
 precision highp float;
 uniform sampler2D uTexSampler;
 uniform float uT, uGl, uPu, uFl, uInv, uVhs, uExp, uCon, uSat, uHi, uSh, uTemp, uVib;
-uniform float uAo, uAi, uZoom, uFit, uRot;
+uniform float uAo, uAi, uZoom, uFit, uRot, uFade;
 uniform vec2 uPan, uFlip;
 uniform vec3 uTint;
 varying vec2 vT;
@@ -186,6 +224,7 @@ void main(){
   c = mix(vec3(l), c, uSat * (1.0 + uVib * (1.0 - (mx - mn))));
   c *= 1.0 - 0.9 * dot(vT - 0.5, vT - 0.5);                        // vignette
   if (uv.x < 0.0 || uv.x > 1.0 || uv.y < 0.0 || uv.y > 1.0) c = vec3(0.0);   // поля при «Вписать»
+  c *= uFade;                                                                  // плавный вход / выход клипа
   gl_FragColor = vec4(clamp(c, 0.0, 1.0), 1.0);
 }"""
     }
