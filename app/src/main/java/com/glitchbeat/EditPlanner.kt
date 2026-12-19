@@ -23,9 +23,15 @@ enum class MotionPreset(val label: String) {
     HANDHELD("Ручная камера")
 }
 
-enum class OvKind { TITLE, CAPTION, STICKER }
-/** Текст поверх клипа: титр, подпись или стикер-эмодзи. */
-data class Overlay(val kind: OvKind, val text: String, val font: Int = 0, val color: Long = 0xFFF2E6E1)
+enum class OvKind { TITLE, CAPTION, STICKER, IMAGE }
+/** Текст или полноэкранный графический слой поверх клипа. */
+data class Overlay(
+    val kind: OvKind,
+    val text: String,
+    val font: Int = 0,
+    val color: Long = 0xFFF2E6E1,
+    val asset: String = ""
+)
 
 /**
  * Клип монтажа. lenMs — длительность В МОНТАЖЕ; из исходника берётся lenMs * speed.
