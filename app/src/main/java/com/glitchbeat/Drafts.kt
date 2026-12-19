@@ -36,7 +36,11 @@ object ProjectIO {
         .put("base", c.baseMs)
         .put("fxManual", c.fxManual)
         .put("gradeManual", c.gradeManual)
-        .also { j -> c.overlay?.let { o -> j.put("ov", JSONObject().put("k", o.kind.name).put("t", o.text).put("f", o.font).put("c", o.color)) } }
+        .put("motion", c.motion.name)
+        .put("motionStrength", c.motionStrength.toDouble())
+        .put("fadeInMs", c.fadeInMs)
+        .put("fadeOutMs", c.fadeOutMs)
+        .also { j -> c.overlay?.let { o -> j.put("ov", JSONObject().put("k", o.kind.name).put("t", o.text).put("f", o.font).put("c", o.color).put("asset", o.asset)) } }
 
     private fun clip(o: JSONObject): Clip {
         val a = o.optJSONObject("adj")
@@ -47,10 +51,14 @@ object ProjectIO {
             adj = if (a == null) Adjust() else Adjust(a.f("e", 0f), a.f("c", 1f), a.f("hi", 0f), a.f("sh", 0f), a.f("t", 0f), a.f("v", 0f)),
             speed = o.f("speed", 1f), vol = o.f("vol", 1f), flipH = o.optBoolean("fh"), flipV = o.optBoolean("fv"), rot = o.optInt("rot"),
             fit = o.optBoolean("fit"), zoom = o.f("zoom", 1f), panX = o.f("px", 0f), panY = o.f("py", 0f),
-            overlay = ov?.let { Overlay(OvKind.valueOf(it.getString("k")), it.getString("t"), it.optInt("f"), it.optLong("c", 0xFFF2E6E1)) },
+            overlay = ov?.let { Overlay(OvKind.valueOf(it.getString("k")), it.getString("t"), it.optInt("f"), it.optLong("c", 0xFFF2E6E1), it.optString("asset", "")) },
             baseMs = o.optLong("base", o.getLong("len")),
             fxManual = o.optBoolean("fxManual", false),
-            gradeManual = o.optBoolean("gradeManual", false))
+            gradeManual = o.optBoolean("gradeManual", false),
+            motion = runCatching { MotionPreset.valueOf(o.optString("motion", "NONE")) }.getOrDefault(MotionPreset.NONE),
+            motionStrength = o.f("motionStrength", 0.16f),
+            fadeInMs = o.optLong("fadeInMs", 0L),
+            fadeOutMs = o.optLong("fadeOutMs", 0L))
     }
 
     fun toJson(p: Project, updated: Long): JSONObject {
