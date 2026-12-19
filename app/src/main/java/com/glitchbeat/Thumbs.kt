@@ -64,13 +64,13 @@ object Thumbs {
                 val retriever = MediaMetadataRetriever()
                 try {
                     retriever.setDataSource(ctx, uri)
-                    val frame = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O_MR1) {
+                    val frame = (if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O_MR1) {
                         val sourceWidth = retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_VIDEO_WIDTH)?.toIntOrNull() ?: 360
                         val sourceHeight = retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_VIDEO_HEIGHT)?.toIntOrNull() ?: 640
                         val targetWidth = (sourceWidth * PREVIEW_HEIGHT.toFloat() / sourceHeight.coerceAtLeast(1))
                             .toInt().coerceIn(1, 360)
                         retriever.getScaledFrameAtTime(ms * 1000L, MediaMetadataRetriever.OPTION_CLOSEST_SYNC, targetWidth, PREVIEW_HEIGHT)
-                    } else retriever.getFrameAtTime(ms * 1000L, MediaMetadataRetriever.OPTION_CLOSEST_SYNC)
+                    } else retriever.getFrameAtTime(ms * 1000L, MediaMetadataRetriever.OPTION_CLOSEST_SYNC))
                         ?: return@withContext null
 
                     val scaled = if (frame.height > PREVIEW_HEIGHT) {
@@ -80,7 +80,8 @@ object Thumbs {
 
                     try {
                         // ImageBitmap keeps the backing Bitmap alive, so hand it an owned copy.
-                        scaled.copy(Bitmap.Config.ARGB_8888, false).asImageBitmap()
+                        val owned = scaled.copy(Bitmap.Config.ARGB_8888, false) ?: return@withContext null
+                        owned.asImageBitmap()
                     } finally {
                         if (scaled !== frame) scaled.recycle()
                         frame.recycle()
