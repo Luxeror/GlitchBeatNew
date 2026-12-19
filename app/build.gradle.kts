@@ -8,12 +8,13 @@ android {
     compileSdk = 34
     defaultConfig {
         applicationId = "com.glitchbeat"
-        minSdk = 26; targetSdk = 34; versionCode = 2; versionName = "1.1"
+        minSdk = 26; targetSdk = 34; versionCode = 3; versionName = "1.2"
     }
     buildTypes { release { isMinifyEnabled = false } }
     compileOptions { sourceCompatibility = JavaVersion.VERSION_17; targetCompatibility = JavaVersion.VERSION_17 }
     kotlinOptions { jvmTarget = "17" }
     buildFeatures { compose = true }
+    androidResources { noCompress += "png" }
     // API media3 помечен @UnstableApi — не даём линту валить сборку
     lint { abortOnError = false; checkReleaseBuilds = false }
 }
