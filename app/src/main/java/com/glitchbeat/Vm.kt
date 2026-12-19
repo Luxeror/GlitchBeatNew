@@ -216,8 +216,26 @@ class Vm(app: Application) : AndroidViewModel(app) {
         if (play) preview.play()
     }
 
-    fun pickTheme(t: Theme) { theme = t; build() }
-    fun reroll() { seed = System.nanoTime(); build() }
+    /** Смена оформления темы не пересобирает таймлайн и не трогает ручные настройки клипов. */
+    fun pickTheme(t: Theme) {
+        theme = t
+        val b = beats
+        if (b == null || clips.isEmpty()) { build(); return }
+        val resolved = if (t.name == "Авто") Themes.auto(b) else t
+        used = resolved.name
+        clips = EditPlanner.restyle(clips, b, resolved, seed)
+        preview.updateClips(clips)
+        preview.pause()
+        selected = -1
+    }
+
+    /** Полная пересборка по ритму выбранной темы доступна отдельным действием. */
+    fun rebuildTheme() {
+        seed = System.nanoTime()
+        build()
+    }
+
+    fun reroll() { rebuildTheme() }
     fun setLength(sec: Float) { lenSec = sec; build() }
     fun changeRatio(r: Ratio) { ratio = r; preview.setRatio(r) }
 
@@ -242,10 +260,46 @@ class Vm(app: Application) : AndroidViewModel(app) {
 
     fun edit(i: Int, structural: Boolean = false, f: (Clip) -> Clip) {
         val c = clips.getOrNull(i) ?: return
-        commit(clips.toMutableList().also { it[i] = f(c) }, structural)
+        val edited = f(c)
+        val locked = edited.copy(
+            fxManual = c.fxManual || edited.fx != c.fx,
+            gradeManual = c.gradeManual || edited.grade != c.grade
+        )
+        commit(clips.toMutableList().also { it[i] = locked }, structural)
     }
 
-    fun editAll(structural: Boolean = false, f: (Clip) -> Clip) = commit(clips.map(f), structural)
+    fun editAll(structural: Boolean = false, f: (Clip) -> Clip) =
+        commit(clips.map { c ->
+            val edited = f(c)
+            edited.copy(
+                fxManual = c.fxManual || edited.fx != c.fx,
+                gradeManual = c.gradeManual || edited.grade != c.grade
+            )
+        }, structural)
+
+    /** Вернуть выбранному клипу управление эффектом и фильтром от текущей темы. */
+    fun unlockThemeOverrides(i: Int) {
+        val c = clips.getOrNull(i) ?: return
+        val current = if (theme.name == "Авто") beats?.let { Themes.auto(it) } else theme
+        val th = current ?: return
+        val fx = EditPlanner.themeEffectForClip(c, beats, th, i, seed)
+        edit(i) { it.copy(fx = fx, grade = th.grade, fxManual = false, gradeManual = false) }
+    }
+
+    fun unlockAllThemeOverrides() {
+        val current = if (theme.name == "Авто") beats?.let { Themes.auto(it) } else theme
+        val b = beats ?: return
+        val th = current ?: return
+        clips = clips.mapIndexed { i, c ->
+            c.copy(
+                fx = if (c.fxManual) EditPlanner.themeEffectForClip(c, b, th, i, seed) else c.fx,
+                grade = if (c.gradeManual) th.grade else c.grade,
+                fxManual = false,
+                gradeManual = false
+            )
+        }
+        preview.updateClips(clips)
+    }
 
     // — редактор клипа: «Готово» / «Отмена» —
     fun openClip(i: Int) {
