@@ -219,7 +219,7 @@ class Vm(app: Application) : AndroidViewModel(app) {
     fun pickTheme(t: Theme) { theme = t; build() }
     fun reroll() { seed = System.nanoTime(); build() }
     fun setLength(sec: Float) { lenSec = sec; build() }
-    fun setRatio(r: Ratio) { ratio = r; preview.setRatio(r) }
+    fun changeRatio(r: Ratio) { ratio = r; preview.setRatio(r) }
 
     fun setMix(orig: Float, music: Float) { origGain = orig; musicGain = music; preview.setMix(orig, music) }
     fun setFx(scale: Float) { fxScale = scale; preview.setFxScale(scale) }
@@ -339,7 +339,7 @@ class Vm(app: Application) : AndroidViewModel(app) {
     // — тема: фильтр / шрифт —
     fun applyFilter(g: Grade) = editAll { it.copy(grade = g) }
 
-    fun setTitleFont(f: Int) { titleFont = f; editAll { c -> c.copy(overlay = c.overlay?.copy(font = f)) } }
+    fun changeTitleFont(f: Int) { titleFont = f; editAll { c -> c.copy(overlay = c.overlay?.copy(font = f)) } }
 
     // ───────────── черновики ─────────────
 
