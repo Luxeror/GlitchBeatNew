@@ -63,7 +63,7 @@ object Exporter {
             if (c.speed != 1f) vfx += SpeedChangeEffect(c.speed)
             vfx += GlitchEffect(c, w, h, null, fxScale)
             val ovs = ImmutableList.builder<TextureOverlay>()
-            c.overlay?.let { ovs.add(BitmapOverlay.createStaticBitmapOverlay(TitleRenderer.render(it, w, h))) }
+            c.overlay?.let { ovs.add(BitmapOverlay.createStaticBitmapOverlay(TitleRenderer.render(ctx, it, w, h))) }
             if (outro && i == clips.lastIndex) ovs.add(BitmapOverlay.createStaticBitmapOverlay(TitleRenderer.outro(w, h)))
             val list = ovs.build()
             if (list.isNotEmpty()) vfx += OverlayEffect(list)
