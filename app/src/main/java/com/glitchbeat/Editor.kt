@@ -174,6 +174,7 @@ private fun RenameDialog(vm: Vm, onClose: () -> Unit) {
 @Composable
 private fun PreviewSurface(vm: Vm) {
     val p = vm.preview
+    val context = LocalContext.current
     val accent = Color(Themes.all.firstOrNull { it.name == vm.used }?.accent ?: 0xFFD7141F)
     Box(Modifier.fillMaxSize().clip(RoundedCornerShape(10.dp)).background(Color.Black).border(1.dp, Line, RoundedCornerShape(10.dp))) {
         AndroidView(
@@ -191,7 +192,7 @@ private fun PreviewSurface(vm: Vm) {
         val cur = p.indexAt(p.posMs)
         val ov = vm.clips.getOrNull(cur)?.overlay
         if (ov != null) {
-            val bmp = remember(ov, vm.ratio) { TitleRenderer.render(ov, vm.ratio.w / 2, vm.ratio.h / 2).asImageBitmap() }
+            val bmp = remember(ov, vm.ratio) { TitleRenderer.render(context, ov, vm.ratio.w / 2, vm.ratio.h / 2).asImageBitmap() }
             Image(bmp, null, Modifier.fillMaxSize(), contentScale = ContentScale.FillBounds)
         }
         if (vm.outro && cur >= 0 && cur == vm.clips.lastIndex) {
