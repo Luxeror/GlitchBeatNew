@@ -23,6 +23,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.Bolt
 import androidx.compose.material.icons.filled.Brightness6
 import androidx.compose.material.icons.filled.ContentCut
@@ -69,6 +70,7 @@ private enum class Tool(val label: String, val icon: ImageVector) {
     FRAME("Кадр", Icons.Default.Crop),
     FLIP("Поворот", Icons.Default.Flip),
     FX("Эффект", Icons.Default.Bolt),
+    MOTION("Движение", Icons.Default.AutoAwesome),
     TEXT("Текст", Icons.Default.Title)
 }
 
@@ -97,6 +99,7 @@ fun ClipEditor(vm: Vm) {
                 Tool.FRAME -> FrameTool(vm, i, c)
                 Tool.FLIP -> FlipTool(vm, i, c)
                 Tool.FX -> FxTool(vm, i, c)
+                Tool.MOTION -> MotionTool(vm, i, c)
                 Tool.TEXT -> TextTool(vm, i, c)
             }
         }
@@ -123,6 +126,7 @@ private fun resetTool(vm: Vm, t: Tool, i: Int, c: Clip) {
         Tool.FRAME -> vm.edit(i) { it.copy(fit = false, zoom = 1f, panX = 0f, panY = 0f) }
         Tool.FLIP -> vm.edit(i) { it.copy(flipH = false, flipV = false, rot = 0) }
         Tool.FX -> vm.edit(i) { it.copy(fx = it.fx.copy(type = FxType.NONE)) }
+        Tool.MOTION -> vm.edit(i) { it.copy(motion = MotionPreset.NONE, motionStrength = 0.16f, fadeInMs = 0L, fadeOutMs = 0L) }
         Tool.TEXT -> vm.edit(i) { it.copy(overlay = null) }
     }
 }
@@ -269,6 +273,65 @@ private fun FxTool(vm: Vm, i: Int, c: Clip) {
 
 private val swatches = listOf(0xFFF2E6E1, 0xFFD7141F, 0xFFFF4D4D, 0xFFFFFFFF, 0xFFFFEB3B, 0xFF40C4FF, 0xFF000000)
 private val stickers = listOf("🩸", "💀", "🔥", "⚡", "👁️", "🖤", "🕷️", "☠️")
+private val graphicOverlays = listOf(
+    "01_film_grain.png" to "Зерно",
+    "02_35mm_dust.png" to "Пыль 35мм",
+    "03_film_scratches.png" to "Царапины",
+    "04_vertical_scratches.png" to "Вертикальные царапины",
+    "05_amber_leak.png" to "Тёплый засвет",
+    "06_cyan_leak.png" to "Холодный засвет",
+    "07_film_burn.png" to "Горение плёнки",
+    "08_golden_bokeh.png" to "Золотое боке",
+    "09_blue_bokeh.png" to "Синее боке",
+    "10_rain.png" to "Дождь",
+    "11_snow.png" to "Снег",
+    "12_embers.png" to "Угли",
+    "13_sparks.png" to "Искры",
+    "14_neon_haze.png" to "Неоновая дымка",
+    "15_vhs_tracking.png" to "VHS помехи",
+    "16_scanlines.png" to "Сканлайны",
+    "17_rgb_glitch.png" to "RGB разрыв",
+    "18_prism.png" to "Призма",
+    "19_smoke.png" to "Дым",
+    "20_lens_flare.png" to "Блик объектива",
+    "21_halftone.png" to "Растр",
+    "22_analog_frame.png" to "Кинокадр",
+    "23_magnetic_noise.png" to "Магнитный шум",
+    "24_chromatic_dust.png" to "Цветная пыль"
+)
+
+@Composable
+private fun MotionTool(vm: Vm, i: Int, c: Clip) {
+    Column(
+        Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(vertical = 3.dp),
+        verticalArrangement = Arrangement.spacedBy(7.dp)
+    ) {
+        PanelBar("Камера: ${c.motion.label}", "Ко всем", {
+            vm.editAll { it.copy(motion = c.motion, motionStrength = c.motionStrength, fadeInMs = c.fadeInMs, fadeOutMs = c.fadeOutMs) }
+        })
+        Row(
+            Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 12.dp),
+            horizontalArrangement = Arrangement.spacedBy(7.dp)
+        ) {
+            MotionPreset.values().forEach { preset ->
+                BChip(preset.label, c.motion == preset) { vm.edit(i) { it.copy(motion = preset) } }
+            }
+        }
+        LabeledSlider("Сила движения", c.motionStrength, 0f..0.4f) { value ->
+            vm.edit(i) { it.copy(motionStrength = value) }
+        }
+        LabeledSlider("Плавный вход", c.fadeInMs / 1000f, 0f..2f) { value ->
+            vm.edit(i) { it.copy(fadeInMs = (value * 1000f).toLong()) }
+        }
+        LabeledSlider("Плавный выход", c.fadeOutMs / 1000f, 0f..2f) { value ->
+            vm.edit(i) { it.copy(fadeOutMs = (value * 1000f).toLong()) }
+        }
+        Text(
+            "Движение синхронизировано с длительностью клипа. «Пульс в бит» следует BPM трека.",
+            Modifier.padding(horizontal = 14.dp), color = Dim, fontSize = 11.sp
+        )
+    }
+}
 
 @Composable
 private fun TextTool(vm: Vm, i: Int, c: Clip) {
@@ -281,9 +344,31 @@ private fun TextTool(vm: Vm, i: Int, c: Clip) {
                 BChip("+ Подпись", false) { vm.edit(i) { it.copy(overlay = Overlay(OvKind.CAPTION, "Подпись", vm.titleFont)) } }
                 BChip("+ Стикер", false) { vm.edit(i) { it.copy(overlay = Overlay(OvKind.STICKER, "🩸", vm.titleFont)) } }
             }
+            PanelBar("24 полноразмерных графических слоя")
+            Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 12.dp),
+                horizontalArrangement = Arrangement.spacedBy(7.dp)) {
+                graphicOverlays.forEach { (asset, label) ->
+                    BChip(label, false) {
+                        vm.edit(i) { it.copy(overlay = Overlay(OvKind.IMAGE, "", asset = asset)) }
+                    }
+                }
+            }
         } else {
-            PanelBar(when (ov.kind) { OvKind.TITLE -> "Титр"; OvKind.CAPTION -> "Подпись"; OvKind.STICKER -> "Стикер" }, "Убрать", { vm.edit(i) { it.copy(overlay = null) } })
-            if (ov.kind == OvKind.STICKER) {
+            PanelBar(when (ov.kind) {
+                OvKind.TITLE -> "Титр"; OvKind.CAPTION -> "Подпись"; OvKind.STICKER -> "Стикер"; OvKind.IMAGE -> "Графический слой"
+            }, "Убрать", { vm.edit(i) { it.copy(overlay = null) } })
+            if (ov.kind == OvKind.IMAGE) {
+                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Text("Выбранный слой: ${graphicOverlays.firstOrNull { it.first == ov.asset }?.second ?: ov.asset}",
+                        Modifier.padding(horizontal = 14.dp), color = Dim, fontSize = 11.sp)
+                    Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 12.dp),
+                        horizontalArrangement = Arrangement.spacedBy(7.dp)) {
+                        graphicOverlays.forEach { (asset, label) ->
+                            BChip(label, ov.asset == asset) { vm.edit(i) { it.copy(overlay = ov.copy(asset = asset)) } }
+                        }
+                    }
+                }
+            } else if (ov.kind == OvKind.STICKER) {
                 Row(Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 14.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     stickers.forEach { s -> BChip(s, ov.text == s) { vm.edit(i) { it.copy(overlay = ov.copy(text = s)) } } }
                 }
