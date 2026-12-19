@@ -9,6 +9,20 @@ import kotlin.random.Random
 enum class FxType { NONE, GLITCH, PUNCH, FLASH, INVERT, VHS }
 data class Fx(val type: FxType, val strength: Float, val beatSec: Float)
 
+/** Движение камеры внутри клипа. Анимация вычисляется по времени и одинаково работает в preview/export. */
+enum class MotionPreset(val label: String) {
+    NONE("Статика"),
+    PUSH_IN("Наезд"),
+    PULL_OUT("Отъезд"),
+    PAN_LEFT("Сдвиг влево"),
+    PAN_RIGHT("Сдвиг вправо"),
+    PAN_UP("Сдвиг вверх"),
+    PAN_DOWN("Сдвиг вниз"),
+    FLOAT("Плавание"),
+    BEAT_PULSE("Пульс в бит"),
+    HANDHELD("Ручная камера")
+}
+
 enum class OvKind { TITLE, CAPTION, STICKER }
 /** Текст поверх клипа: титр, подпись или стикер-эмодзи. */
 data class Overlay(val kind: OvKind, val text: String, val font: Int = 0, val color: Long = 0xFFF2E6E1)
@@ -26,7 +40,11 @@ data class Clip(
     val flipH: Boolean = false, val flipV: Boolean = false, val rot: Int = 0,
     val fit: Boolean = false, val zoom: Float = 1f, val panX: Float = 0f, val panY: Float = 0f,
     val overlay: Overlay? = null, val baseMs: Long = lenMs,
-    val fxManual: Boolean = false, val gradeManual: Boolean = false
+    val fxManual: Boolean = false, val gradeManual: Boolean = false,
+    val motion: MotionPreset = MotionPreset.NONE,
+    val motionStrength: Float = 0.16f,
+    val fadeInMs: Long = 0L,
+    val fadeOutMs: Long = 0L
 )
 
 /** Тема хранит ритм склеек, цвет, палитру эффектов и короткое название для карточки. */
